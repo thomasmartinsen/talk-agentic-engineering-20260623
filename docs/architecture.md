@@ -38,7 +38,8 @@ Reference: `src/WeatherApp.Server/Program.cs`
 ## Frontend responsibilities
 - Fetches weather data from `/api/weatherforecast` using relative URLs.
 - Shows loading and error states.
-- Supports Fahrenheit/Celsius display toggle.
+- Defaults temperature display to Celsius for new users.
+- Supports Fahrenheit/Celsius display toggle and persists user selection in local storage.
 
 Reference: `src/frontend/src/App.tsx`
 

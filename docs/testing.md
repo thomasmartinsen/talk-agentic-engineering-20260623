@@ -21,6 +21,7 @@ Suggested API checks:
 Run from `src/frontend`:
 
 ```powershell
+npm test
 npm run lint
 npm run build
 ```
@@ -28,7 +29,12 @@ npm run build
 Suggested UI checks:
 - Initial fetch on load succeeds.
 - Loading and error states render correctly.
+- New users see Celsius by default.
+- Existing saved unit preference is respected.
 - Temperature unit toggle changes displayed value.
+- New users see the light theme by default.
+- A saved light or dark theme preference is restored on reload.
+- The top-left theme switch updates the interface immediately and persists the selection.
 - Refresh button triggers a new fetch.
 
 ## Cross-project contract checks

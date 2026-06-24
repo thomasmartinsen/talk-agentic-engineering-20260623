@@ -9,11 +9,37 @@ interface WeatherForecast {
   summary: string
 }
 
+export const TEMP_UNIT_STORAGE_KEY = 'weather.temperatureUnit'
+export const THEME_STORAGE_KEY = 'weather.theme'
+
+type Theme = 'light' | 'dark'
+
+const getInitialUseCelsius = () => {
+  const storedUnit = window.localStorage.getItem(TEMP_UNIT_STORAGE_KEY)
+
+  if (storedUnit === 'fahrenheit') {
+    return false
+  }
+
+  if (storedUnit === 'celsius') {
+    return true
+  }
+
+  return true
+}
+
+const getInitialTheme = (): Theme => {
+  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+
+  return storedTheme === 'dark' ? 'dark' : 'light'
+}
+
 function App() {
   const [weatherData, setWeatherData] = useState<WeatherForecast[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [useCelsius, setUseCelsius] = useState(false)
+  const [useCelsius, setUseCelsius] = useState(getInitialUseCelsius)
+  const [theme, setTheme] = useState<Theme>(getInitialTheme)
 
   const fetchWeatherForecast = async () => {
     setLoading(true)
@@ -40,6 +66,16 @@ function App() {
     fetchWeatherForecast()
   }, [])
 
+  useEffect(() => {
+    window.localStorage.setItem(TEMP_UNIT_STORAGE_KEY, useCelsius ? 'celsius' : 'fahrenheit')
+  }, [useCelsius])
+
+  useEffect(() => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+  }, [theme])
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString(undefined, { 
       weekday: 'short', 
@@ -49,19 +85,46 @@ function App() {
   }
 
   return (
-    <div className="app-container">
+    <div className="app-container" data-theme={theme}>
       <header className="app-header">
-        <a 
-          href="https://aspire.dev" 
-          target="_blank" 
-          rel="noopener noreferrer"
-          aria-label="Visit Aspire website (opens in new tab)"
-          className="logo-link"
-        >
-          <img src={aspireLogo} className="logo" alt="Aspire logo" />
-        </a>
-        <h1 className="app-title">Aspire Starter</h1>
-        <p className="app-subtitle">Modern distributed application development</p>
+        <div className="app-shell-toolbar">
+          <div className="toolbar-group">
+            <span className="toolbar-label">Theme</span>
+            <fieldset className="toggle-switch theme-switch" aria-label="Theme selection">
+              <legend className="visually-hidden">Theme</legend>
+              <button
+                className={`toggle-option ${theme === 'light' ? 'active' : ''}`}
+                onClick={() => setTheme('light')}
+                aria-pressed={theme === 'light'}
+                type="button"
+              >
+                Light
+              </button>
+              <button
+                className={`toggle-option ${theme === 'dark' ? 'active' : ''}`}
+                onClick={() => setTheme('dark')}
+                aria-pressed={theme === 'dark'}
+                type="button"
+              >
+                Dark
+              </button>
+            </fieldset>
+          </div>
+        </div>
+
+        <div className="app-header-content">
+          <a 
+            href="https://aspire.dev" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            aria-label="Visit Aspire website (opens in new tab)"
+            className="logo-link"
+          >
+            <img src={aspireLogo} className="logo" alt="Aspire logo" />
+          </a>
+          <h1 className="app-title">Aspire Starter</h1>
+          <p className="app-subtitle">Modern distributed application development</p>
+        </div>
       </header>
 
       <main className="main-content">
