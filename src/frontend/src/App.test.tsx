@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createTranslationCatalog, ENGLISH_TRANSLATIONS, LANGUAGE_STORAGE_KEY } from './localization'
 
 vi.mock('/Aspire.png', () => ({
   default: '/Aspire.png',
@@ -126,5 +127,83 @@ describe('App theme preferences', () => {
     await waitFor(() => {
       expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light')
     })
+  })
+})
+
+describe('App language preferences', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => weatherResponse,
+    } as Response)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('uses English by default and exposes the supported languages in the flyout', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Weather Forecast' })).toBeInTheDocument()
+    expect(screen.getByText('Cool')).toBeInTheDocument()
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en')
+
+    await user.click(screen.getByRole('button', { name: 'Open language menu' }))
+
+    expect(screen.getByRole('menu', { name: 'Choose language' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('menuitemradio', { name: 'Dansk' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemradio', { name: 'Norsk' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemradio', { name: 'Suomi' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitemradio', { name: 'Svenska' })).toBeInTheDocument()
+  })
+
+  it('restores a saved language preference on load', async () => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'da')
+
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Vejrudsigt' })).toBeInTheDocument()
+    expect(screen.getByText('Svalt')).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('da-DK')
+  })
+
+  it('updates UI text immediately and persists the selected language', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByRole('heading', { name: 'Weather Forecast' })
+
+    await user.click(screen.getByRole('button', { name: 'Open language menu' }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'Svenska' }))
+
+    expect(await screen.findByRole('heading', { name: 'Vaderprognos' })).toBeInTheDocument()
+    expect(screen.getByText('Svalt')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('sv')
+    })
+  })
+})
+
+describe('localization fallback behavior', () => {
+  it('falls back to English when a translation override is missing', () => {
+    const catalog = createTranslationCatalog(ENGLISH_TRANSLATIONS, {
+      controls: {
+        language: 'Sprak',
+      },
+      weather: {
+        summaries: {
+          cool: 'Svalt',
+        },
+      },
+    })
+
+    expect(catalog.controls.language).toBe('Sprak')
+    expect(catalog.hero.title).toBe('Aspire Starter')
+    expect(catalog.weather.summaries.cool).toBe('Svalt')
+    expect(catalog.weather.summaries.scorching).toBe('Scorching')
   })
 })
